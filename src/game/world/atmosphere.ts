@@ -1,10 +1,13 @@
 import {
   Color3,
+  Color4,
   DirectionalLight,
+  DynamicTexture,
   HemisphericLight,
   ImageProcessingConfiguration,
   Mesh,
   MeshBuilder,
+  ParticleSystem,
   RenderTargetTexture,
   Scene,
   ShadowGenerator,
@@ -19,6 +22,9 @@ export interface AtmosphereRig {
   readonly hemiLight: HemisphericLight;
   readonly sunLight: DirectionalLight;
   readonly shadowGenerator: ShadowGenerator;
+  readonly echoSpores: ParticleSystem;
+  readonly setEchoSporesEnabled: (enabled: boolean) => void;
+  readonly dispose: () => void;
 }
 
 function clamp01(v: number): number {
@@ -155,10 +161,61 @@ export function createAtmosphere(
     shadowMap.refreshRate = RenderTargetTexture.REFRESHRATE_RENDER_ONCE;
   }
 
+  // Lightweight procedural soft radial texture for drifting Echo energy spores
+  const sporeTex = new DynamicTexture("echoSporeTex", 64, scene, false);
+  sporeTex.hasAlpha = true;
+  const ctx = sporeTex.getContext();
+  const grad = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+  grad.addColorStop(0.0, "rgba(210, 252, 255, 1.0)");
+  grad.addColorStop(0.35, "rgba(52, 224, 245, 0.72)");
+  grad.addColorStop(1.0, "rgba(18, 130, 165, 0.0)");
+  ctx.clearRect(0, 0, 64, 64);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 64, 64);
+  sporeTex.update(false);
+
+  const echoSpores = new ParticleSystem("verdantEchoSpores", 80, scene);
+  echoSpores.particleTexture = sporeTex;
+  echoSpores.emitter = new Vector3(1.5, 1.8, 4.0);
+  echoSpores.minEmitBox = new Vector3(-13, -0.6, -10);
+  echoSpores.maxEmitBox = new Vector3(13, 4.5, 16);
+  echoSpores.color1 = new Color4(0.32, 0.92, 1.0, 0.75);
+  echoSpores.color2 = new Color4(0.65, 0.98, 0.92, 0.55);
+  echoSpores.colorDead = new Color4(0.15, 0.65, 0.85, 0.0);
+  echoSpores.minSize = 0.06;
+  echoSpores.maxSize = 0.16;
+  echoSpores.minLifeTime = 4.5;
+  echoSpores.maxLifeTime = 8.5;
+  echoSpores.emitRate = 10;
+  echoSpores.blendMode = ParticleSystem.BLENDMODE_ADD;
+  echoSpores.direction1 = new Vector3(-0.18, 0.25, -0.15);
+  echoSpores.direction2 = new Vector3(0.18, 0.55, 0.15);
+  echoSpores.minEmitPower = 0.15;
+  echoSpores.maxEmitPower = 0.35;
+  echoSpores.updateSpeed = 0.012;
+  echoSpores.start();
+
+  const setEchoSporesEnabled = (enabled: boolean): void => {
+    if (enabled) {
+      if (!echoSpores.isStarted()) {
+        echoSpores.start();
+      }
+    } else if (echoSpores.isStarted()) {
+      echoSpores.stop();
+      echoSpores.reset();
+    }
+  };
+
   return {
     skyDome,
     hemiLight,
     sunLight,
     shadowGenerator,
+    echoSpores,
+    setEchoSporesEnabled,
+    dispose: () => {
+      echoSpores.stop();
+      echoSpores.dispose(true);
+    },
   };
 }

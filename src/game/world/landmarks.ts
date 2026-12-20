@@ -14,6 +14,7 @@ import type { TerrainConfig } from "./worldConfig";
 
 export interface LandmarksRig {
   readonly root: TransformNode;
+  readonly titleExplorerAnchor: TransformNode;
   readonly update: (elapsedSeconds: number) => void;
 }
 
@@ -256,6 +257,106 @@ export function createLandmarks(
   clearingInnerRing.material = cyanEnergyMat;
   clearingInnerRing.isPickable = false;
 
+  // --- 3. Right-Foreground Ancient Rune Monument (frames title composition) ---
+  const ruinX = 5.4;
+  const ruinZ = 3.2;
+  const ruinY = sampleTerrainHeight(ruinX, ruinZ, terrainConfig);
+  const ruinCluster = new TransformNode("foregroundRuneMonument", scene);
+  ruinCluster.parent = root;
+  ruinCluster.position.set(ruinX, ruinY, ruinZ);
+  ruinCluster.rotation.y = -0.52;
+
+  const ruinStepBase = registerStaticStone(
+    MeshBuilder.CreateBox(
+      "ruinStepBase",
+      { width: 3.1, height: 0.65, depth: 2.3 },
+      scene
+    ),
+    darkStoneMat
+  );
+  ruinStepBase.parent = ruinCluster;
+  ruinStepBase.position.set(0, 0.25, 0);
+
+  const ruinMonolith = registerStaticStone(
+    MeshBuilder.CreateBox(
+      "ruinMonolith",
+      { width: 1.55, height: 4.2, depth: 1.35 },
+      scene
+    ),
+    stoneMat
+  );
+  ruinMonolith.parent = ruinCluster;
+  ruinMonolith.position.set(0.2, 2.35, 0);
+
+  const ruinCapSlab = registerStaticStone(
+    MeshBuilder.CreateBox(
+      "ruinCapSlab",
+      { width: 1.9, height: 0.45, depth: 1.65 },
+      scene
+    ),
+    darkStoneMat
+  );
+  ruinCapSlab.parent = ruinCluster;
+  ruinCapSlab.position.set(0.2, 4.55, 0);
+  ruinCapSlab.rotation.z = -0.05;
+
+  // Recessed cyan glyph frame + diamond emblem facing the title camera
+  const glyphVertical = MeshBuilder.CreateBox(
+    "ruinGlyphVertical",
+    { width: 0.14, height: 2.2, depth: 1.42 },
+    scene
+  );
+  glyphVertical.parent = ruinMonolith;
+  glyphVertical.position.set(0, 0.35, 0);
+  glyphVertical.material = cyanEnergyMat;
+  glyphVertical.isPickable = false;
+
+  const glyphRing = MeshBuilder.CreateTorus(
+    "ruinGlyphRing",
+    { diameter: 0.85, thickness: 0.08, tessellation: 16 },
+    scene
+  );
+  glyphRing.parent = ruinMonolith;
+  glyphRing.position.set(0, -0.55, -0.7);
+  glyphRing.rotation.x = Math.PI / 2;
+  glyphRing.material = cyanEnergyMat;
+  glyphRing.isPickable = false;
+
+  const ruinSideSlab = registerStaticStone(
+    MeshBuilder.CreateBox(
+      "ruinSideSlab",
+      { width: 1.25, height: 1.4, depth: 1.05 },
+      scene
+    ),
+    stoneMat
+  );
+  ruinSideSlab.parent = ruinCluster;
+  ruinSideSlab.position.set(-1.35, 0.85, -0.35);
+  ruinSideSlab.rotation.set(0.08, 0.32, -0.12);
+
+  const ruinGlyphLight = new PointLight(
+    "ruinCyanLight",
+    new Vector3(ruinX - 0.6, ruinY + 2.2, ruinZ - 1.1),
+    scene
+  );
+  ruinGlyphLight.diffuse = new Color3(0.18, 0.88, 0.96);
+  ruinGlyphLight.intensity = 0.55;
+  ruinGlyphLight.range = 8.5;
+
+  // --- 4. Reserved Explorer Anchor for Title Overlook ---
+  // Positioned cleanly on the left-center overlook looking toward the Resonance Tower.
+  // Ready to host character_explorer_v01.glb when produced (no 2D substitute).
+  const anchorX = -2.5;
+  const anchorZ = -3.5;
+  const anchorY = sampleTerrainHeight(anchorX, anchorZ, terrainConfig);
+  const titleExplorerAnchor = new TransformNode("titleExplorerAnchor", scene);
+  titleExplorerAnchor.parent = root;
+  titleExplorerAnchor.position.set(anchorX, anchorY, anchorZ);
+  titleExplorerAnchor.rotation.y = Math.atan2(
+    towerX - anchorX,
+    towerZ - anchorZ
+  );
+
   // Pre-allocated animation state (zero per-frame heap allocations)
   const coreBaseY = 26.2;
   const update = (elapsedSeconds: number): void => {
@@ -266,7 +367,8 @@ export function createLandmarks(
     const pulse = 0.72 + Math.sin(elapsedSeconds * 1.8) * 0.14;
     cyanEnergyMat.emissiveColor.set(0.12 * pulse, 0.82 * pulse, 0.94 * pulse);
     towerGlowLight.intensity = 1.0 + Math.sin(elapsedSeconds * 1.8) * 0.25;
+    ruinGlyphLight.intensity = 0.45 + Math.sin(elapsedSeconds * 1.8 + 0.8) * 0.12;
   };
 
-  return { root, update };
+  return { root, titleExplorerAnchor, update };
 }
