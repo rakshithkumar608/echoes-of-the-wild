@@ -61,7 +61,7 @@ All current meshes in Verdant Reach are procedural greybox prototypes. Future pr
 
 | Placeholder / Role | Planned Asset Path |
 | --- | --- |
-| Tall pine / conifer prototype | `public/assets/models/environment_tree_pine_01.glb` |
+| Tall pine / conifer (**integrated GLB**) | `public/assets/models/environment_tree_pine_01.glb` |
 | Mossy boulder prototype | `public/assets/models/environment_rock_large_01.glb` |
 | Distant Resonance Tower prototype | `public/assets/models/structure_resonance_tower_01.glb` |
 | Future research outpost | `public/assets/models/building_research_station_01.glb` |

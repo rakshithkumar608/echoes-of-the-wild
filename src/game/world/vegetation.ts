@@ -1,8 +1,11 @@
 import {
+  type AssetContainer,
   Color3,
+  LoadAssetContainerAsync,
   Matrix,
   Mesh,
   MeshBuilder,
+  PBRMaterial,
   Quaternion,
   Scene,
   ShadowGenerator,
@@ -10,12 +13,30 @@ import {
   Vector3,
   VertexBuffer,
 } from "@babylonjs/core";
+import "@babylonjs/loaders/glTF";
+import { PLANNED_ASSET_MANIFEST } from "./assetManifest";
 import { sampleTerrainHeight, sampleTrailDistance } from "./terrain";
 import type { TerrainConfig, VegetationConfig } from "./worldConfig";
+
+export interface InstanceTransform {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly rotY: number;
+  readonly tiltX: number;
+  readonly tiltZ: number;
+  readonly sx: number;
+  readonly sy: number;
+  readonly sz: number;
+}
 
 export interface VegetationRig {
   readonly prototypes: readonly Mesh[];
   readonly totalInstances: number;
+  readonly pineTransforms: readonly InstanceTransform[];
+  readonly applyPineGlb: (container: AssetContainer, shadowGenerator: ShadowGenerator) => void;
+  readonly applyPineFallback: (shadowGenerator: ShadowGenerator) => void;
+  readonly dispose: () => void;
 }
 
 /**
@@ -78,10 +99,9 @@ function applyVertexGradient(
 }
 
 /**
- * Prototype 1 (for environment_tree_pine_01.glb):
- * Tall coastal conifer with tapered trunk and 4 irregular tiered foliage cones.
+ * Fallback procedural pine prototype used only if the GLB fails to load.
  */
-function createPinePrototype(
+function createPineFallbackPrototype(
   scene: Scene,
   material: StandardMaterial,
   rng: () => number
@@ -131,7 +151,7 @@ function createPinePrototype(
   if (!merged) {
     throw new Error("Failed to merge pine prototype mesh.");
   }
-  merged.name = "proto_environment_tree_pine_01";
+  merged.name = "proto_environment_tree_pine_01_fallback";
   merged.material = material;
   merged.isPickable = false;
   merged.receiveShadows = true;
@@ -348,17 +368,8 @@ function isTooClose(
 }
 
 function buildThinInstanceMatrices(
-  transforms: ReadonlyArray<{
-    x: number;
-    y: number;
-    z: number;
-    rotY: number;
-    tiltX: number;
-    tiltZ: number;
-    sx: number;
-    sy: number;
-    sz: number;
-  }>
+  transforms: readonly InstanceTransform[],
+  mirrorRootX = false
 ): Float32Array {
   const buffer = new Float32Array(transforms.length * 16);
   const scale = new Vector3();
@@ -369,8 +380,16 @@ function buildThinInstanceMatrices(
   for (let i = 0; i < transforms.length; i++) {
     const t = transforms[i];
     scale.set(t.sx, t.sy, t.sz);
-    Quaternion.FromEulerAnglesToRef(t.tiltX, t.rotY, t.tiltZ, rot);
-    pos.set(t.x, t.y, t.z);
+    // When parented under a glTF __root__ node (which applies R_y(pi)*S(1,1,-1) = diag(-1,1,1)),
+    // mirroring X on the local instance matrix yields exact world coordinates while preserving
+    // negative determinant / face winding expected by glTF material sideOrientation.
+    if (mirrorRootX) {
+      Quaternion.FromEulerAnglesToRef(t.tiltX, -t.rotY, -t.tiltZ, rot);
+      pos.set(-t.x, t.y, t.z);
+    } else {
+      Quaternion.FromEulerAnglesToRef(t.tiltX, t.rotY, t.tiltZ, rot);
+      pos.set(t.x, t.y, t.z);
+    }
     Matrix.ComposeToRef(scale, rot, pos, mat);
     mat.copyToArray(buffer, i * 16);
   }
@@ -379,8 +398,16 @@ function buildThinInstanceMatrices(
 }
 
 /**
+ * Loads the Blender-authored Pine Tree GLB asynchronously for thin-instancing.
+ */
+export async function loadPineAssetContainer(scene: Scene): Promise<AssetContainer> {
+  return LoadAssetContainerAsync(PLANNED_ASSET_MANIFEST.treePine01.publicPath, scene);
+}
+
+/**
  * Generates non-grid, clustered forest vegetation and rocks across Verdant Reach
  * using Babylon.js ThinInstances for low draw-call overhead.
+ * The primary pine trees are populated once environment_tree_pine_01.glb finishes loading.
  */
 export function createVegetation(
   scene: Scene,
@@ -390,7 +417,7 @@ export function createVegetation(
 ): VegetationRig {
   const rng = createSeededRng(vegConfig.seed);
 
-  // Shared matte stylized material for all vertex-colored vegetation & boulders
+  // Shared matte stylized material for remaining procedural vegetation & boulders
   const foliageMaterial = new StandardMaterial("verdantFoliageMat", scene);
   foliageMaterial.diffuseColor = Color3.White();
   foliageMaterial.specularColor = new Color3(0.05, 0.06, 0.04);
@@ -401,7 +428,6 @@ export function createVegetation(
   rockMaterial.specularColor = new Color3(0.09, 0.10, 0.10);
   rockMaterial.ambientColor = new Color3(0.32, 0.35, 0.36);
 
-  const pineProto = createPinePrototype(scene, foliageMaterial, rng);
   const broadleafProto = createBroadleafPrototype(scene, foliageMaterial, rng);
   const saplingProto = createSaplingPrototype(scene, foliageMaterial, rng);
   const boulderProto = createBoulderPrototype(scene, rockMaterial, rng);
@@ -411,12 +437,10 @@ export function createVegetation(
   const occupiedTrees: PlacementPoint[] = [];
 
   const isInTowerSightline = (x: number, z: number): boolean => {
-    // Keep the approach trail and visual corridor from clearing to tower open
     const trailDist = sampleTrailDistance(x, z, terrainConfig);
     if (trailDist < vegConfig.sightlineHalfWidth) {
       return true;
     }
-    // Also keep the camera's initial forward cone clear of tall blocking trunks
     if (z > -22 && z < 16 && Math.abs(x + z * 0.12) < 6.5) {
       return true;
     }
@@ -438,44 +462,36 @@ export function createVegetation(
     return !isTooClose(x, z, spacing, occupiedTrees);
   };
 
-  const pineTransforms: Parameters<typeof buildThinInstanceMatrices>[0][number][] =
-    [];
-  const broadleafTransforms: Parameters<
-    typeof buildThinInstanceMatrices
-  >[0][number][] = [];
-  const saplingTransforms: Parameters<
-    typeof buildThinInstanceMatrices
-  >[0][number][] = [];
-  const boulderTransforms: Parameters<
-    typeof buildThinInstanceMatrices
-  >[0][number][] = [];
-  const fernTransforms: Parameters<typeof buildThinInstanceMatrices>[0][number][] =
-    [];
+  const pineTransforms: InstanceTransform[] = [];
+  const broadleafTransforms: InstanceTransform[] = [];
+  const saplingTransforms: InstanceTransform[] = [];
+  const boulderTransforms: InstanceTransform[] = [];
+  const fernTransforms: InstanceTransform[] = [];
 
-  // 1. Tall coastal pines (framing outer forest & elevated ridges)
+  // 1. Tall coastal pines (scaled for 6.3m environment_tree_pine_01.glb -> ~7.5m-11.5m world height)
   for (let attempt = 0; attempt < vegConfig.pineCount * 8; attempt++) {
     if (pineTransforms.length >= vegConfig.pineCount) break;
     const x = (rng() * 2 - 1) * halfBounds;
     const z = (rng() * 2 - 1) * halfBounds;
     if (!isValidTreeSpot(x, z, 3.0)) continue;
 
-    const y = sampleTerrainHeight(x, z, terrainConfig) - 0.25;
-    const scaleBase = 0.85 + rng() * 0.65;
+    const y = sampleTerrainHeight(x, z, terrainConfig) - 0.15;
+    const scaleBase = 1.15 + rng() * 0.65;
     pineTransforms.push({
       x,
       y,
       z,
       rotY: rng() * Math.PI * 2,
-      tiltX: (rng() - 0.5) * 0.07,
-      tiltZ: (rng() - 0.5) * 0.07,
+      tiltX: (rng() - 0.5) * 0.06,
+      tiltZ: (rng() - 0.5) * 0.06,
       sx: scaleBase * (0.92 + rng() * 0.16),
-      sy: scaleBase * (0.95 + rng() * 0.28),
+      sy: scaleBase * (0.95 + rng() * 0.25),
       sz: scaleBase * (0.92 + rng() * 0.16),
     });
     occupiedTrees.push({ x, z, radius: 2.3 });
   }
 
-  // 2. Ancient island broadleaf trees (concentrated slightly closer to clearing & mid-forest)
+  // 2. Ancient island broadleaf trees
   for (let attempt = 0; attempt < vegConfig.broadleafCount * 10; attempt++) {
     if (broadleafTransforms.length >= vegConfig.broadleafCount) break;
     const angle = rng() * Math.PI * 2;
@@ -504,7 +520,7 @@ export function createVegetation(
     occupiedTrees.push({ x, z, radius: 2.6 });
   }
 
-  // 3. Understory saplings (cluster near larger trees for organic density)
+  // 3. Understory saplings
   for (let attempt = 0; attempt < vegConfig.saplingCount * 8; attempt++) {
     if (saplingTransforms.length >= vegConfig.saplingCount) break;
     const x = (rng() * 2 - 1) * halfBounds;
@@ -527,14 +543,13 @@ export function createVegetation(
     occupiedTrees.push({ x, z, radius: 1.5 });
   }
 
-  // 4. Scattered boulders (along clearing edges, forest slopes, and tower bluff)
+  // 4. Scattered boulders
   for (let attempt = 0; attempt < vegConfig.boulderCount * 8; attempt++) {
     if (boulderTransforms.length >= vegConfig.boulderCount) break;
     const x = (rng() * 2 - 1) * (halfBounds - 2);
     const z = (rng() * 2 - 1) * (halfBounds - 2);
 
     const centerDist = Math.hypot(x, z);
-    // Keep inner meadow open, allow subtle edge rocks near r >= 14.5m
     if (centerDist < 14.5) continue;
 
     const towerDist = Math.hypot(
@@ -561,7 +576,7 @@ export function createVegetation(
     });
   }
 
-  // 5. Ferns & low undergrowth clusters (ringing clearing & forest floor)
+  // 5. Ferns & low undergrowth clusters
   for (let attempt = 0; attempt < vegConfig.fernCount * 6; attempt++) {
     if (fernTransforms.length >= vegConfig.fernCount) break;
     const x = (rng() * 2 - 1) * (halfBounds - 4);
@@ -596,14 +611,15 @@ export function createVegetation(
 
   const applyInstances = (
     proto: Mesh,
-    list: Parameters<typeof buildThinInstanceMatrices>[0],
-    castShadow: boolean
+    list: readonly InstanceTransform[],
+    castShadow: boolean,
+    mirrorRootX = false
   ): void => {
     if (list.length === 0) {
       proto.setEnabled(false);
       return;
     }
-    const buffer = buildThinInstanceMatrices(list);
+    const buffer = buildThinInstanceMatrices(list, mirrorRootX);
     proto.thinInstanceSetBuffer("matrix", buffer, 16, true);
     proto.thinInstanceRefreshBoundingInfo(true);
     if (castShadow) {
@@ -611,11 +627,98 @@ export function createVegetation(
     }
   };
 
-  applyInstances(pineProto, pineTransforms, true);
   applyInstances(broadleafProto, broadleafTransforms, true);
   applyInstances(saplingProto, saplingTransforms, true);
   applyInstances(boulderProto, boulderTransforms, true);
   applyInstances(fernProto, fernTransforms, false);
+
+  const prototypes: Mesh[] = [
+    broadleafProto,
+    saplingProto,
+    boulderProto,
+    fernProto,
+  ];
+
+  let pineContainer: AssetContainer | null = null;
+  const adaptedStdMaterials: StandardMaterial[] = [];
+
+  const refreshStaticShadows = (sg: ShadowGenerator): void => {
+    const shadowMap = sg.getShadowMap();
+    if (shadowMap) {
+      shadowMap.resetRefreshCounter();
+    }
+  };
+
+  const applyPineGlb = (
+    container: AssetContainer,
+    sg: ShadowGenerator
+  ): void => {
+    pineContainer = container;
+    container.addAllToScene();
+
+    // Adapt imported PBR materials to match Verdant Reach's StandardMaterial lighting & fog curve
+    // while preserving the GLB's embedded albedo/normal textures and vertex color shading.
+    const adaptedMaterials = new Map<PBRMaterial, StandardMaterial>();
+    for (const mat of container.materials) {
+      if (mat instanceof PBRMaterial) {
+        const stdMat = new StandardMaterial(`${mat.name}_std`, scene);
+        stdMat.diffuseTexture = mat.albedoTexture;
+        stdMat.bumpTexture = mat.bumpTexture;
+        // Lift albedo slightly so linear-authored GLB textures match StandardMaterial broadleaf exposure
+        const isBark = mat.name.toLowerCase().includes("bark");
+        stdMat.diffuseColor = isBark
+          ? new Color3(1.75, 1.55, 1.35)
+          : new Color3(1.65, 1.75, 1.48);
+        stdMat.emissiveColor = isBark
+          ? new Color3(0.035, 0.022, 0.014)
+          : new Color3(0.024, 0.048, 0.024);
+        stdMat.specularColor = new Color3(0.05, 0.06, 0.04);
+        stdMat.ambientColor = new Color3(0.35, 0.42, 0.35);
+        adaptedMaterials.set(mat, stdMat);
+        adaptedStdMaterials.push(stdMat);
+      }
+    }
+
+    const pineMeshes = container.meshes.filter(
+      (m): m is Mesh => m instanceof Mesh && m.getTotalVertices() > 0
+    );
+
+    // Check if the glTF __root__ applies a negative-X mirror (R_y(pi) * S(1,1,-1))
+    const rootNode = container.meshes[0];
+    const hasGlTfRootMirror =
+      rootNode !== undefined &&
+      rootNode.name === "__root__" &&
+      rootNode.scaling.z < 0;
+
+    for (const mesh of pineMeshes) {
+      if (mesh.material instanceof PBRMaterial) {
+        const mapped = adaptedMaterials.get(mesh.material);
+        if (mapped) {
+          mesh.material = mapped;
+        }
+      }
+      mesh.isPickable = false;
+      mesh.receiveShadows = true;
+      applyInstances(mesh, pineTransforms, true, hasGlTfRootMirror);
+      prototypes.push(mesh);
+    }
+
+    refreshStaticShadows(sg);
+  };
+
+  const applyPineFallback = (sg: ShadowGenerator): void => {
+    const fallback = createPineFallbackPrototype(scene, foliageMaterial, rng);
+    // Match fallback size (~11m) to GLB world scale
+    const unscaledTransforms = pineTransforms.map((t) => ({
+      ...t,
+      sx: t.sx * 0.72,
+      sy: t.sy * 0.72,
+      sz: t.sz * 0.72,
+    }));
+    applyInstances(fallback, unscaledTransforms, true);
+    prototypes.push(fallback);
+    refreshStaticShadows(sg);
+  };
 
   const totalInstances =
     pineTransforms.length +
@@ -625,13 +728,18 @@ export function createVegetation(
     fernTransforms.length;
 
   return {
-    prototypes: [
-      pineProto,
-      broadleafProto,
-      saplingProto,
-      boulderProto,
-      fernProto,
-    ],
+    prototypes,
     totalInstances,
+    pineTransforms,
+    applyPineGlb,
+    applyPineFallback,
+    dispose: () => {
+      for (const mat of adaptedStdMaterials) {
+        mat.dispose(false, false);
+      }
+      adaptedStdMaterials.length = 0;
+      pineContainer?.dispose();
+      pineContainer = null;
+    },
   };
 }

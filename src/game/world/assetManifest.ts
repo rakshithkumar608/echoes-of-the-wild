@@ -9,7 +9,7 @@ export interface PlannedAssetDescriptor {
   readonly filename: string;
   readonly publicPath: string;
   readonly category: AssetCategory;
-  readonly prototypeStatus: "procedural-greybox" | "not-spawned-yet";
+  readonly prototypeStatus: "glb-integrated" | "procedural-greybox" | "not-spawned-yet";
   readonly notes: string;
 }
 
@@ -25,8 +25,8 @@ export const PLANNED_ASSET_MANIFEST = {
     filename: "environment_tree_pine_01.glb",
     publicPath: "/assets/models/environment_tree_pine_01.glb",
     category: "environment",
-    prototypeStatus: "procedural-greybox",
-    notes: "Replaced currently by thin-instanced procedural coastal pine prototypes.",
+    prototypeStatus: "glb-integrated",
+    notes: "Blender 5.3.1 GLB asset loaded and thin-instanced across Verdant Reach.",
   },
   rockLarge01: {
     id: "rockLarge01",

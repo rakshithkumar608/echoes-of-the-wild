@@ -7,7 +7,11 @@ import {
 import { createAtmosphere, type AtmosphereRig } from "../world/atmosphere";
 import { createLandmarks, type LandmarksRig } from "../world/landmarks";
 import { createVerdantTerrain, sampleTerrainHeight } from "../world/terrain";
-import { createVegetation, type VegetationRig } from "../world/vegetation";
+import {
+  createVegetation,
+  loadPineAssetContainer,
+  type VegetationRig,
+} from "../world/vegetation";
 import {
   VERDANT_REACH_CONFIG,
   type VerdantReachConfig,
@@ -58,6 +62,26 @@ export class WorldScene {
       this.landmarks.update(this.elapsedSeconds);
       this.enforceCameraGroundClearance();
     });
+
+    void this.loadEnvironmentAssets();
+  }
+
+  private async loadEnvironmentAssets(): Promise<void> {
+    try {
+      const container = await loadPineAssetContainer(this.scene);
+      if (this.isDisposed) {
+        container.dispose();
+        return;
+      }
+      this.vegetation.applyPineGlb(container, this.atmosphere.shadowGenerator);
+    } catch (error) {
+      if (this.isDisposed) return;
+      console.warn(
+        "Failed to load environment_tree_pine_01.glb; falling back to procedural pine prototype.",
+        error
+      );
+      this.vegetation.applyPineFallback(this.atmosphere.shadowGenerator);
+    }
   }
 
   getCamera(): ArcRotateCamera {
@@ -158,6 +182,7 @@ export class WorldScene {
       this.beforeRenderObserver = null;
     }
 
+    this.vegetation.dispose();
     this.camera.detachControl();
   }
 }

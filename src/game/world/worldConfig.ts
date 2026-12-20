@@ -99,7 +99,7 @@ export const VERDANT_REACH_CONFIG: VerdantReachConfig = {
   },
   vegetation: {
     seed: 20260403,
-    pineCount: 190,
+    pineCount: 145,
     broadleafCount: 95,
     saplingCount: 150,
     boulderCount: 75,
