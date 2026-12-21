@@ -228,18 +228,34 @@
 }
 
 /* --------------------------------------------------------------------------
-   Layer 4: Foreground Explorer Character + Pulsing Echo Cores
+   Layer 4: Foreground Explorer Character Standing on the Stone Ledge (In Front)
    -------------------------------------------------------------------------- */
 
 .menu-explorer-stage {
   position: absolute;
-  left: 26.2%;
-  bottom: -2.2%;
-  height: clamp(56vh, 66vh, 72vh);
+  left: 27.6%;
+  bottom: 5.8%;
+  height: clamp(50vh, 57vh, 63vh);
   aspect-ratio: 593 / 1037;
-  z-index: 4;
+  z-index: 7;
   pointer-events: none;
   transition: transform 0.28s ease-out;
+}
+
+.menu-explorer-shadow {
+  position: absolute;
+  left: 14%;
+  right: 26%;
+  bottom: -1.6%;
+  height: 5.5%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    rgba(3, 6, 8, 0.88) 0%,
+    rgba(4, 8, 10, 0.45) 55%,
+    transparent 82%
+  );
+  filter: blur(5px);
 }
 
 .menu-explorer-breathe {
@@ -807,6 +823,31 @@
     opacity: 1;
     transform: scale(1.18);
   }
+}
+
+/* Profile Creation Input inside Modal */
+.profile-name-input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid rgba(114, 232, 246, 0.45);
+  border-radius: 3px;
+  background: rgba(6, 14, 18, 0.9);
+  color: #f4f1e6;
+  font-family: var(--eotw-font-ui);
+  font-size: 0.95rem;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.profile-name-input:focus {
+  border-color: rgba(114, 246, 255, 0.9);
+  box-shadow: 0 0 12px rgba(72, 228, 246, 0.24);
+}
+
+.profile-input-error {
+  margin: 0;
+  font-size: 0.84rem;
+  color: #ffb4a8;
 }
 
 /* --------------------------------------------------------------------------

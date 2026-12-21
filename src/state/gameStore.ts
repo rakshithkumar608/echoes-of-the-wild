@@ -1,7 +1,21 @@
 import { create } from "zustand";
 
 export type ScreenMode = "title" | "loading" | "menu" | "playing";
-export type TitleModalKind = "none" | "load" | "settings" | "credits" | "inventory" | "quit";
+export type TitleModalKind =
+  | "none"
+  | "profile"
+  | "load"
+  | "settings"
+  | "credits"
+  | "inventory"
+  | "quit";
+
+export interface PlayerProfile {
+  readonly explorerName: string;
+  readonly createdAt: string;
+  readonly lastPlayedAt: string;
+  readonly region: string;
+}
 
 export interface GameSettings {
   readonly fogDensity: number;
@@ -20,6 +34,7 @@ export interface GameStoreState {
   readonly screenMode: ScreenMode;
   readonly activeModal: TitleModalKind;
   readonly hasSaveData: boolean;
+  readonly playerProfile: PlayerProfile | null;
   readonly settings: GameSettings;
   readonly loading: LoadingState;
   readonly startLoading: () => void;
@@ -27,6 +42,9 @@ export interface GameStoreState {
   readonly setLoadingProgress: (progress: number, label: string) => void;
   readonly setLoadingError: (error: string) => void;
   readonly enterMenu: () => void;
+  readonly createProfileAndStart: (explorerName: string) => void;
+  readonly continueSession: () => void;
+  readonly clearProfile: () => void;
   readonly enterWorld: () => void;
   readonly returnToTitle: () => void;
   readonly openModal: (modal: TitleModalKind) => void;
@@ -57,10 +75,54 @@ function getInitialScreenMode(): ScreenMode {
   return "title";
 }
 
+const PROFILE_STORAGE_KEY = "eotw_player_profile_v1";
+
+function loadStoredProfile(): PlayerProfile | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(PROFILE_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PlayerProfile>;
+    if (
+      typeof parsed.explorerName === "string" &&
+      parsed.explorerName.trim().length > 0 &&
+      typeof parsed.createdAt === "string"
+    ) {
+      return {
+        explorerName: parsed.explorerName.trim(),
+        createdAt: parsed.createdAt,
+        lastPlayedAt:
+          typeof parsed.lastPlayedAt === "string" ? parsed.lastPlayedAt : parsed.createdAt,
+        region:
+          typeof parsed.region === "string" ? parsed.region : "Verdant Reach",
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function saveStoredProfile(profile: PlayerProfile | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (!profile) {
+      window.localStorage.removeItem(PROFILE_STORAGE_KEY);
+    } else {
+      window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
+    }
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+const initialProfile = loadStoredProfile();
+
 export const useGameStore = create<GameStoreState>((set) => ({
   screenMode: getInitialScreenMode(),
   activeModal: "none",
-  hasSaveData: false,
+  hasSaveData: initialProfile !== null,
+  playerProfile: initialProfile,
   settings: DEFAULT_SETTINGS,
   loading: INITIAL_LOADING_STATE,
 
@@ -110,6 +172,50 @@ export const useGameStore = create<GameStoreState>((set) => ({
       screenMode: "menu",
       activeModal: "none",
     }),
+
+  createProfileAndStart: (explorerName) => {
+    const cleanName = explorerName.trim();
+    if (!cleanName) return;
+    const now = new Date().toISOString();
+    const profile: PlayerProfile = {
+      explorerName: cleanName,
+      createdAt: now,
+      lastPlayedAt: now,
+      region: "Verdant Reach",
+    };
+    saveStoredProfile(profile);
+    set({
+      playerProfile: profile,
+      hasSaveData: true,
+      screenMode: "playing",
+      activeModal: "none",
+    });
+  },
+
+  continueSession: () =>
+    set((state) => {
+      if (!state.playerProfile) return state;
+      const updated: PlayerProfile = {
+        ...state.playerProfile,
+        lastPlayedAt: new Date().toISOString(),
+      };
+      saveStoredProfile(updated);
+      return {
+        playerProfile: updated,
+        hasSaveData: true,
+        screenMode: "playing",
+        activeModal: "none",
+      };
+    }),
+
+  clearProfile: () => {
+    saveStoredProfile(null);
+    set({
+      playerProfile: null,
+      hasSaveData: false,
+      activeModal: "none",
+    });
+  },
 
   enterWorld: () =>
     set({

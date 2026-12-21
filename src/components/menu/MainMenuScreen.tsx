@@ -1,5 +1,5 @@
 import { Compass, KeyRound } from "lucide-react";
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useGameStore } from "../../state/gameStore";
 import TitleModals from "../title/TitleModals";
 
@@ -9,21 +9,8 @@ interface MenuItemConfig {
   readonly id: MenuItemId;
   readonly label: string;
   readonly subtitle?: string;
-  readonly indexCode?: string;
+  readonly indexCode: string;
 }
-
-const MENU_ITEMS: readonly MenuItemConfig[] = [
-  {
-    id: "continue",
-    label: "Continue",
-    subtitle: "Chapter II — The Verdant Reach",
-  },
-  { id: "new-game", label: "New Game", indexCode: "02" },
-  { id: "load", label: "Load Game", indexCode: "03" },
-  { id: "settings", label: "Settings", indexCode: "04" },
-  { id: "credits", label: "Credits", indexCode: "05" },
-  { id: "exit", label: "Exit", indexCode: "06" },
-] as const;
 
 interface SkyBirdConfig {
   readonly top: string;
@@ -66,21 +53,49 @@ const AMBIENT_SPORES: readonly AmbientSpore[] = [
 ] as const;
 
 export default function MainMenuScreen() {
-  const enterWorld = useGameStore((s) => s.enterWorld);
+  const hasSaveData = useGameStore((s) => s.hasSaveData);
+  const playerProfile = useGameStore((s) => s.playerProfile);
+  const continueSession = useGameStore((s) => s.continueSession);
   const openModal = useGameStore((s) => s.openModal);
   const activeModal = useGameStore((s) => s.activeModal);
   const cameraParallax = useGameStore((s) => s.settings.cameraParallax);
   const atmosphericEffects = useGameStore((s) => s.settings.atmosphericEffects);
 
+  const menuItems = useMemo<readonly MenuItemConfig[]>(() => {
+    const base: Array<{ id: MenuItemId; label: string; subtitle?: string }> = [];
+    if (hasSaveData && playerProfile) {
+      base.push({
+        id: "continue",
+        label: "Continue",
+        subtitle: `Explorer: ${playerProfile.explorerName}`,
+      });
+    }
+    base.push(
+      { id: "new-game", label: "New Game" },
+      { id: "load", label: "Load Game" },
+      { id: "settings", label: "Settings" },
+      { id: "credits", label: "Credits" },
+      { id: "exit", label: "Exit" }
+    );
+    return base.map((item, idx) => ({
+      ...item,
+      indexCode: String(idx + 1).padStart(2, "0"),
+    }));
+  }, [hasSaveData, playerProfile]);
+
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [parallax, setParallax] = useState({ x: 0, y: 0 });
+
+  const safeIndex = Math.min(selectedIndex, menuItems.length - 1);
 
   const activateMenuItem = useCallback(
     (id: MenuItemId) => {
       switch (id) {
         case "continue":
+          continueSession();
+          break;
         case "new-game":
-          enterWorld();
+          openModal("profile");
           break;
         case "load":
           openModal("load");
@@ -96,7 +111,7 @@ export default function MainMenuScreen() {
           break;
       }
     },
-    [enterWorld, openModal]
+    [continueSession, openModal]
   );
 
   // Subtle mouse-driven parallax drift
@@ -120,17 +135,17 @@ export default function MainMenuScreen() {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "ArrowDown" || event.key === "s" || event.key === "S") {
         event.preventDefault();
-        setSelectedIndex((prev) => (prev + 1) % MENU_ITEMS.length);
+        setSelectedIndex((prev) => (prev + 1) % menuItems.length);
       } else if (
         event.key === "ArrowUp" ||
         event.key === "w" ||
         event.key === "W"
       ) {
         event.preventDefault();
-        setSelectedIndex((prev) => (prev - 1 + MENU_ITEMS.length) % MENU_ITEMS.length);
+        setSelectedIndex((prev) => (prev - 1 + menuItems.length) % menuItems.length);
       } else if (event.key === "Enter") {
         event.preventDefault();
-        activateMenuItem(MENU_ITEMS[selectedIndex].id);
+        activateMenuItem(menuItems[safeIndex].id);
       } else if (event.key === "Escape") {
         event.preventDefault();
         openModal("quit");
@@ -139,7 +154,7 @@ export default function MainMenuScreen() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [activeModal, selectedIndex, activateMenuItem, openModal]);
+  }, [activeModal, menuItems, safeIndex, activateMenuItem, openModal]);
 
   const bgShiftStyle: CSSProperties = cameraParallax
     ? {
@@ -147,7 +162,7 @@ export default function MainMenuScreen() {
       }
     : { transform: "scale(1.035)" };
 
-  const charShiftStyle: CSSProperties = cameraParallax
+  const charShiftStyle: CSSProperties | undefined = cameraParallax
     ? {
         transform: `translate3d(${(parallax.x * 5).toFixed(2)}px, ${(parallax.y * 2).toFixed(2)}px, 0)`,
       }
@@ -157,7 +172,7 @@ export default function MainMenuScreen() {
     <section
       className="menu-screen"
       aria-label="Echoes of the Wild Main Menu"
-      data-menu-selected={MENU_ITEMS[selectedIndex].id}
+      data-menu-selected={menuItems[safeIndex].id}
     >
       {/* Layer 1: Living Verdant Reach Background + Sky Whale/Bird/Tower Animations */}
       <div className="menu-backdrop-wrap" style={bgShiftStyle} aria-hidden="true">
@@ -250,8 +265,9 @@ export default function MainMenuScreen() {
         </div>
       )}
 
-      {/* Layer 4: Foreground Explorer Character facing the Resonance Tower */}
+      {/* Layer 4: Foreground Explorer Character standing on the stone ledge */}
       <div className="menu-explorer-stage" style={charShiftStyle} aria-hidden="true">
+        <span className="menu-explorer-shadow" />
         <div className="menu-explorer-breathe">
           <img
             src="/assets/ui/menu_explorer_back.png"
@@ -288,8 +304,8 @@ export default function MainMenuScreen() {
         <nav className="menu-nav" aria-label="Main Menu Navigation">
           <div className="menu-vertical-rail" aria-hidden="true" />
           <ul className="menu-list">
-            {MENU_ITEMS.map((item, idx) => {
-              const isSelected = idx === selectedIndex;
+            {menuItems.map((item, idx) => {
+              const isSelected = idx === safeIndex;
               return (
                 <li key={item.id} className="menu-list-item">
                   <button
@@ -306,11 +322,9 @@ export default function MainMenuScreen() {
                         <span className="menu-btn-subtitle">{item.subtitle}</span>
                       )}
                     </span>
-                    {item.indexCode && (
-                      <span className="menu-btn-index" aria-hidden="true">
-                        {item.indexCode}
-                      </span>
-                    )}
+                    <span className="menu-btn-index" aria-hidden="true">
+                      {item.indexCode}
+                    </span>
                   </button>
                 </li>
               );

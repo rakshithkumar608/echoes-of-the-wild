@@ -1,13 +1,20 @@
-import { RotateCcw, X } from "lucide-react";
-import { useEffect } from "react";
+import { RotateCcw, UserPlus, X } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useGameStore } from "../../state/gameStore";
 
 export default function TitleModals() {
   const activeModal = useGameStore((s) => s.activeModal);
+  const playerProfile = useGameStore((s) => s.playerProfile);
   const settings = useGameStore((s) => s.settings);
   const closeModal = useGameStore((s) => s.closeModal);
+  const createProfileAndStart = useGameStore((s) => s.createProfileAndStart);
+  const continueSession = useGameStore((s) => s.continueSession);
+  const clearProfile = useGameStore((s) => s.clearProfile);
   const updateSettings = useGameStore((s) => s.updateSettings);
   const resetSettings = useGameStore((s) => s.resetSettings);
+
+  const [explorerName, setExplorerName] = useState("");
+  const [profileError, setProfileError] = useState<string | null>(null);
 
   useEffect(() => {
     if (activeModal === "none") return;
@@ -27,6 +34,17 @@ export default function TitleModals() {
     return null;
   }
 
+  const handleProfileSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    const trimmed = explorerName.trim();
+    if (!trimmed) {
+      setProfileError("Please enter an explorer name to begin.");
+      return;
+    }
+    setProfileError(null);
+    createProfileAndStart(trimmed);
+  };
+
   return (
     <div
       className="title-modal-backdrop"
@@ -43,6 +61,7 @@ export default function TitleModals() {
       >
         <div className="title-modal-header">
           <h2 id="title-modal-heading" className="title-modal-title">
+            {activeModal === "profile" && "Create Explorer Profile"}
             {activeModal === "load" && "Load Game"}
             {activeModal === "settings" && "Settings"}
             {activeModal === "inventory" && "Expedition Inventory"}
@@ -60,22 +79,93 @@ export default function TitleModals() {
         </div>
 
         <div className="title-modal-body">
-          {activeModal === "load" && (
-            <div className="modal-copy">
-              <p>
-                No saved expeditions were found yet. Start a{" "}
-                <strong>New Game</strong> or select <strong>Continue</strong>{" "}
-                to enter Verdant Reach.
+          {activeModal === "profile" && (
+            <form className="settings-list" onSubmit={handleProfileSubmit}>
+              <p className="modal-copy">
+                Create your explorer profile to begin a new expedition into{" "}
+                <strong>Verdant Reach</strong>.
               </p>
+              <label className="setting-row">
+                <span className="setting-label">Explorer Name</span>
+                <input
+                  type="text"
+                  className="profile-name-input"
+                  placeholder="Enter explorer name..."
+                  maxLength={24}
+                  autoFocus
+                  value={explorerName}
+                  onChange={(e) => {
+                    setExplorerName(e.target.value);
+                    if (profileError) setProfileError(null);
+                  }}
+                />
+              </label>
+              {profileError && (
+                <p className="profile-input-error" role="alert">
+                  {profileError}
+                </p>
+              )}
               <div className="title-modal-actions">
                 <button
                   type="button"
-                  className="modal-btn modal-btn-primary"
+                  className="modal-btn modal-btn-secondary"
                   onClick={closeModal}
                 >
-                  Close
+                  Cancel
+                </button>
+                <button type="submit" className="modal-btn modal-btn-primary">
+                  <UserPlus size={15} aria-hidden />
+                  <span>Begin Expedition</span>
                 </button>
               </div>
+            </form>
+          )}
+
+          {activeModal === "load" && (
+            <div className="modal-copy">
+              {playerProfile ? (
+                <>
+                  <p>
+                    Saved Explorer: <strong>{playerProfile.explorerName}</strong>
+                  </p>
+                  <p className="modal-muted">
+                    Region: {playerProfile.region} &middot; Last active{" "}
+                    {new Date(playerProfile.lastPlayedAt).toLocaleDateString()}
+                  </p>
+                  <div className="title-modal-actions">
+                    <button
+                      type="button"
+                      className="modal-btn modal-btn-secondary"
+                      onClick={clearProfile}
+                    >
+                      Delete Profile
+                    </button>
+                    <button
+                      type="button"
+                      className="modal-btn modal-btn-primary"
+                      onClick={continueSession}
+                    >
+                      Resume
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p>
+                    No explorer profile found yet. Choose{" "}
+                    <strong>New Game</strong> to create your profile and begin.
+                  </p>
+                  <div className="title-modal-actions">
+                    <button
+                      type="button"
+                      className="modal-btn modal-btn-primary"
+                      onClick={closeModal}
+                    >
+                      Close
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           )}
 
