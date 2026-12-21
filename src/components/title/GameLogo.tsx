@@ -1,16 +1,14 @@
 const EMBLEM_MOTES = [
-  { id: 0, left: "14%", top: "24%", delay: "0s", duration: "6.5s" },
-  { id: 1, left: "84%", top: "28%", delay: "1.6s", duration: "7.2s" },
-  { id: 2, left: "22%", top: "76%", delay: "2.4s", duration: "6.8s" },
-  { id: 3, left: "78%", top: "74%", delay: "0.9s", duration: "7.5s" },
-  { id: 4, left: "50%", top: "8%", delay: "3.1s", duration: "6.2s" },
-  { id: 5, left: "48%", top: "92%", delay: "1.9s", duration: "7.0s" },
+  { id: 0, left: "54%", top: "10%", delay: "0.2s", duration: "7.2s" },
+  { id: 1, left: "84%", top: "48%", delay: "1.8s", duration: "7.8s" },
+  { id: 2, left: "16%", top: "68%", delay: "2.6s", duration: "7.4s" },
+  { id: 3, left: "66%", top: "88%", delay: "1.1s", duration: "8.0s" },
 ] as const;
 
 export default function GameLogo() {
   return (
     <div className="game-logo" role="img" aria-label="Echoes of the Wild">
-      {/* Subtle floating cyan energy particles around the emblem */}
+      {/* Subtle drifting cyan energy motes framing the logo */}
       <div className="game-logo-motes" aria-hidden="true">
         {EMBLEM_MOTES.map((mote) => (
           <span
@@ -26,26 +24,15 @@ export default function GameLogo() {
         ))}
       </div>
 
-      {/* Emblem layer + masked travelling cyan light sheen */}
-      <div className="game-logo-emblem-wrap">
+      {/* Separate transparent ECHOES OF THE WILD logo asset with cyan pulse & shimmer */}
+      <div className="game-logo-lockup-wrap">
         <img
-          className="game-logo-emblem"
-          src="/assets/ui/echoes_emblem.png"
-          alt=""
-          draggable={false}
-        />
-        <div className="game-logo-emblem-sheen" aria-hidden="true" />
-      </div>
-
-      {/* Wordmark layer + masked metallic shimmer */}
-      <div className="game-logo-wordmark-wrap">
-        <img
-          className="game-logo-wordmark"
-          src="/assets/ui/echoes_wordmark.png"
+          className="game-logo-lockup"
+          src="/assets/ui/splash_logo_wild.png"
           alt="Echoes of the Wild"
           draggable={false}
         />
-        <div className="game-logo-wordmark-shimmer" aria-hidden="true" />
+        <div className="game-logo-lockup-shimmer" aria-hidden="true" />
       </div>
     </div>
   );

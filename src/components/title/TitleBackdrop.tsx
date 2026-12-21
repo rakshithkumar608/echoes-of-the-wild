@@ -47,9 +47,7 @@ export default function TitleBackdrop() {
           }}
         >
           {/* Subtle Resonance Tower cyan energy pulse aligned with tower core */}
-          {atmosphericEffects && (
-            <div className="title-tower-pulse" />
-          )}
+          {atmosphericEffects && <div className="title-tower-pulse" />}
         </div>
       </div>
 

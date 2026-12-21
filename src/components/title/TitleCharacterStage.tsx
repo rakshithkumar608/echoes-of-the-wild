@@ -16,13 +16,12 @@ const EXPLORER_MOTES: readonly CharacterMoteSpec[] = [
   { id: 2, left: "62%", bottom: "46%", size: "4px", duration: "6.2s", delay: "0.9s" },
   { id: 3, left: "86%", bottom: "22%", size: "3px", duration: "8.2s", delay: "2.7s" },
   { id: 4, left: "32%", bottom: "34%", size: "4px", duration: "7.1s", delay: "3.4s" },
-  { id: 5, left: "54%", bottom: "14%", size: "5px", duration: "7.9s", delay: "1.2s" },
 ];
 
 /**
- * Foreground Explorer showcase layer on the Title Screen.
- * Renders the isolated explorer artwork with pointer-depth parallax, subtle living
- * breathing/sway motion, golden sunrise rim shimmer, and pulsing Echo Core accents.
+ * Foreground Explorer showcase layer on the Splash Screen.
+ * Renders the 2D explorer cutout on the right foreground stone overlook with
+ * pointer-depth parallax, restrained breathing motion, golden rim light, and Echo pulse.
  */
 export default function TitleCharacterStage() {
   const parallaxRef = useRef<HTMLDivElement>(null);
@@ -46,9 +45,8 @@ export default function TitleCharacterStage() {
       if (window.innerWidth <= 0 || window.innerHeight <= 0) return;
       const nx = (event.clientX / window.innerWidth) * 2 - 1;
       const ny = (event.clientY / window.innerHeight) * 2 - 1;
-      // Stronger foreground parallax than distant valley backdrop for 2.5D depth
-      const tx = (-nx * 24).toFixed(2);
-      const ty = (-ny * 12).toFixed(2);
+      const tx = (-nx * 20).toFixed(2);
+      const ty = (-ny * 10).toFixed(2);
       el.style.transform = `translate3d(${tx}px, ${ty}px, 0px)`;
     };
 
@@ -84,7 +82,6 @@ export default function TitleCharacterStage() {
             )}
           </div>
 
-          {/* Rising cyan Echo motes drifting subtly around the explorer */}
           {atmosphericEffects && (
             <div className="title-character-motes">
               {EXPLORER_MOTES.map((mote) => (
@@ -106,7 +103,7 @@ export default function TitleCharacterStage() {
         </div>
       </div>
 
-      {/* Soft valley mist veil blending the lower framing naturally into the overlook */}
+      {/* Soft mist veil blending the lower edge into the overlook steps */}
       {atmosphericEffects && <div className="title-character-mist" />}
     </div>
   );
