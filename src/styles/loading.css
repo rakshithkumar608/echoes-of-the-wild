@@ -1,0 +1,721 @@
+/* ==========================================================================
+   ECHOES OF THE WILD — Phase 03 Resonance Portal Loading Screen
+   (Exact decomposed artwork composition + real-time animated layers)
+   ========================================================================== */
+
+.loading-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  overflow: hidden;
+  background: #030508;
+  color: #eef5f6;
+  font-family: var(--eotw-font-ui);
+  user-select: none;
+  opacity: 1;
+  transition: opacity 0.46s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.loading-screen.is-completing {
+  cursor: pointer;
+}
+
+.loading-screen.is-fading-out {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 16:9 Cover-fitted stage keeping portal, rings, explorer, and floor trough aligned */
+.loading-chamber-stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100vw, 177.7778vh);
+  height: max(100vh, 56.25vw);
+  transform: translate(-50%, -50%);
+}
+
+/* --------------------------------------------------------------------------
+   Layer 1: Chamber Backdrop, Synchronized Portal Floor Light & Drifting Fog
+   -------------------------------------------------------------------------- */
+
+.portal-chamber {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.chamber-backdrop-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.chamber-portal-spill {
+  position: absolute;
+  left: 50.3%;
+  top: 50.67%;
+  width: 52%;
+  height: 92%;
+  border-radius: 999px;
+  background: radial-gradient(
+    circle,
+    rgba(64, 240, 255, 0.24) 0%,
+    rgba(32, 184, 214, 0.12) 45%,
+    transparent 74%
+  );
+  mix-blend-mode: screen;
+  filter: blur(18px);
+  animation: eotw-portal-spill 3s ease-in-out infinite;
+}
+
+.chamber-floor-reflection {
+  position: absolute;
+  left: 50.3%;
+  top: 79.5%;
+  width: 56%;
+  height: 13%;
+  border-radius: 999px;
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    rgba(72, 241, 255, 0.34) 0%,
+    rgba(42, 188, 224, 0.14) 48%,
+    transparent 76%
+  );
+  mix-blend-mode: screen;
+  filter: blur(10px);
+  animation: eotw-portal-spill 3s ease-in-out infinite;
+}
+
+.portal-chamber.is-completing .chamber-portal-spill,
+.portal-chamber.is-completing .chamber-floor-reflection {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1.12);
+  transition: transform 0.45s ease, opacity 0.35s ease;
+}
+
+.chamber-fog-band {
+  position: absolute;
+  left: -15%;
+  right: -15%;
+  bottom: 8%;
+  height: 24%;
+  background: radial-gradient(
+    ellipse at 50% 60%,
+    rgba(66, 152, 174, 0.22) 0%,
+    rgba(28, 72, 88, 0.1) 48%,
+    transparent 76%
+  );
+  mix-blend-mode: screen;
+  filter: blur(22px);
+}
+
+.chamber-fog-a {
+  animation: eotw-chamber-fog-a 24s ease-in-out infinite alternate;
+}
+
+.chamber-fog-b {
+  bottom: 3%;
+  opacity: 0.72;
+  animation: eotw-chamber-fog-b 32s ease-in-out infinite alternate;
+}
+
+.chamber-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at 50.3% 50.6%,
+    transparent 44%,
+    rgba(2, 4, 7, 0.56) 80%,
+    rgba(1, 2, 4, 0.85) 100%
+  );
+}
+
+/* --------------------------------------------------------------------------
+   Layer 2: Rotating Golden Rings & Breathing Cyan Core (clipped cleanly at floor y=74.5%)
+   -------------------------------------------------------------------------- */
+
+.portal-above-floor {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 0 25.5% 0);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.runic-portal {
+  position: absolute;
+  left: 50.3%;
+  top: 50.67%;
+  width: 54.5%;
+  height: 96.8889%;
+  transform: translate(-50%, -50%);
+}
+
+.portal-overlay-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  mix-blend-mode: screen;
+  will-change: transform;
+}
+
+/* Outer ring: clockwise, 90s mechanical cadence */
+.portal-ring-outer {
+  animation: eotw-outer-mech 90s linear infinite;
+}
+
+/* Middle runic & gear ring: counter-clockwise, 60s */
+.portal-ring-middle {
+  animation: eotw-rotate-ccw 60s linear infinite;
+}
+
+/* Stationary top-zenith golden bloom brightening runes as they pass the top */
+.portal-top-rune-bloom {
+  position: absolute;
+  left: 50%;
+  top: 15.5%;
+  width: 34%;
+  height: 16%;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: radial-gradient(
+    ellipse at 50% 55%,
+    rgba(255, 224, 128, 0.42) 0%,
+    rgba(246, 184, 68, 0.16) 46%,
+    transparent 76%
+  );
+  mix-blend-mode: screen;
+  filter: blur(8px);
+}
+
+/* Inner golden ring: clockwise, 40s */
+.portal-ring-inner {
+  animation: eotw-rotate-cw 40s linear infinite;
+}
+
+/* Core: subtle breathing pulse 1.0 -> 1.06 over 3s, keeping golden inner rings crisp & readable */
+.portal-core-container {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.portal-core-pulse {
+  position: relative;
+  width: 14%;
+  height: 14%;
+  border-radius: 999px;
+  animation: eotw-core-breathe 3s ease-in-out infinite;
+  will-change: transform, filter;
+}
+
+.portal-core-vortex {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background:
+    conic-gradient(
+      from 0deg,
+      rgba(120, 246, 255, 0.16) 0deg,
+      rgba(16, 98, 128, 0.0) 55deg,
+      rgba(96, 238, 255, 0.18) 125deg,
+      rgba(14, 72, 98, 0.0) 185deg,
+      rgba(130, 248, 255, 0.15) 250deg,
+      rgba(16, 86, 114, 0.0) 315deg,
+      rgba(120, 246, 255, 0.16) 360deg
+    ),
+    radial-gradient(
+      circle,
+      rgba(220, 255, 255, 0.24) 0%,
+      rgba(64, 226, 248, 0.1) 42%,
+      transparent 72%
+    );
+  filter: blur(5px);
+  mix-blend-mode: screen;
+  animation: eotw-rotate-ccw 16s linear infinite;
+}
+
+.portal-core-flare {
+  position: absolute;
+  inset: -18%;
+  border-radius: 999px;
+  background: radial-gradient(
+    circle,
+    rgba(215, 255, 255, 0.34) 0%,
+    rgba(72, 235, 250, 0.14) 40%,
+    transparent 70%
+  );
+  filter: blur(10px);
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: eotw-core-flare 7s ease-in-out infinite;
+}
+
+.portal-above-floor.is-completing .portal-core-pulse {
+  transform: scale(1.08);
+  filter: brightness(1.18) drop-shadow(0 0 22px rgba(120, 252, 255, 0.65));
+  transition: transform 0.45s ease, filter 0.35s ease;
+}
+
+/* --------------------------------------------------------------------------
+   Layer 3: Canvas Cyan Arcs, Orbiting Motes & Chamber Embers
+   -------------------------------------------------------------------------- */
+
+.portal-particles-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* --------------------------------------------------------------------------
+   Layer 4: Subtle Cyan Rim-Light Pulse over the Single Painted Explorer
+   -------------------------------------------------------------------------- */
+
+.explorer-silhouette-layer {
+  position: absolute;
+  left: 44.2%;
+  top: 56.2%;
+  width: 11.4%;
+  height: 21.8%;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.explorer-rim-pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: 50% 50% 35% 35%;
+  background: radial-gradient(
+    ellipse at 50% 22%,
+    rgba(116, 248, 255, 0.28) 0%,
+    rgba(64, 224, 248, 0.1) 42%,
+    transparent 72%
+  );
+  mix-blend-mode: screen;
+  filter: blur(8px);
+  animation: eotw-rim-breathe 3s ease-in-out infinite;
+}
+
+/* --------------------------------------------------------------------------
+   Layer 5: Aligned LOADING, Fire Loading Pathway, Percentage & Tip
+   -------------------------------------------------------------------------- */
+
+.loading-stage-hud {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.loading-stage-bar-slot {
+  position: absolute;
+  left: 20.5%;
+  top: 82.85%;
+  width: 58.9%;
+  height: 5.85%;
+}
+
+.fire-pathway-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.fire-stone-trough {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  overflow: visible;
+}
+
+.fire-finial {
+  display: none;
+}
+
+.fire-runes-row {
+  position: absolute;
+  inset: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.fire-rune-glyph {
+  width: clamp(11px, 1.25vw, 17px);
+  height: clamp(13px, 1.5vh, 20px);
+  color: rgba(74, 214, 234, 0.34);
+  transition: color 0.35s ease, filter 0.35s ease, transform 0.35s ease;
+}
+
+.fire-rune-glyph.is-lit {
+  color: #ffe59e;
+  filter: drop-shadow(0 0 6px rgba(255, 194, 72, 0.95))
+    drop-shadow(0 0 12px rgba(72, 241, 255, 0.55));
+  transform: scale(1.1);
+}
+
+.fire-leading-uplight {
+  position: absolute;
+  bottom: 25%;
+  width: 150px;
+  height: 120px;
+  transform: translateX(-50%);
+  background: radial-gradient(
+    ellipse at 50% 85%,
+    rgba(255, 224, 128, 0.62) 0%,
+    rgba(255, 142, 34, 0.28) 42%,
+    transparent 74%
+  );
+  mix-blend-mode: screen;
+  filter: blur(8px);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.fire-pathway-canvas {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  width: 100%;
+  height: calc(100% + 26px);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.fire-pathway-container.is-completing .fire-stone-trough {
+  box-shadow:
+    0 0 26px rgba(255, 184, 68, 0.6),
+    0 0 40px rgba(72, 241, 255, 0.32);
+  transition: box-shadow 0.35s ease;
+}
+
+.loading-stage-percent {
+  position: absolute;
+  left: 80.7%;
+  top: 83.25%;
+  font-family: var(--eotw-font-display);
+  font-size: clamp(1rem, 1.45vw, 1.54rem);
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  color: #f6e7c4;
+  text-shadow:
+    0 2px 10px rgba(0, 0, 0, 0.98),
+    0 0 12px rgba(255, 180, 72, 0.36);
+}
+
+.loading-stage-tip {
+  position: absolute;
+  left: 50%;
+  top: 90.85%;
+  transform: translateX(-50%);
+  width: min(76%, 980px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 1.5vw, 20px);
+}
+
+.loading-tip-rule {
+  width: clamp(28px, 4.5vw, 72px);
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(218, 192, 138, 0.48) 100%
+  );
+}
+
+.loading-tip-rule:last-child {
+  background: linear-gradient(
+    90deg,
+    rgba(218, 192, 138, 0.48) 0%,
+    transparent 100%
+  );
+}
+
+.loading-tip-copy {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: clamp(0.74rem, 0.9vw, 0.94rem);
+  color: rgba(235, 229, 215, 0.9);
+  text-align: center;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.98);
+}
+
+.loading-tip-prefix {
+  font-family: var(--eotw-font-display);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: #e6c67e;
+}
+
+.loading-tip-divider {
+  color: rgba(110, 235, 248, 0.65);
+}
+
+.loading-error-banner.loading-stage-error {
+  position: absolute;
+  left: 50%;
+  top: 90.2%;
+  transform: translateX(-50%);
+  width: min(64%, 860px);
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 7px 14px;
+  border: 1px solid rgba(240, 108, 92, 0.68);
+  border-radius: 4px;
+  background: rgba(34, 11, 11, 0.92);
+  color: #ffdcd6;
+  font-size: 0.84rem;
+}
+
+.loading-retry-btn {
+  padding: 5px 14px;
+  border: 1px solid rgba(116, 242, 255, 0.72);
+  border-radius: 3px;
+  background: rgba(18, 72, 88, 0.88);
+  color: #eefcff;
+  font-family: var(--eotw-font-display);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.loading-retry-btn:hover,
+.loading-retry-btn:focus-visible {
+  background: rgba(28, 108, 130, 0.95);
+  outline: none;
+}
+
+.loading-corner-footer {
+  position: absolute;
+  left: clamp(16px, 2.2vw, 36px);
+  right: clamp(16px, 2.2vw, 36px);
+  bottom: clamp(10px, 1.8vh, 22px);
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: clamp(0.64rem, 0.74vw, 0.76rem);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(204, 222, 228, 0.68);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.98);
+  pointer-events: none;
+}
+
+.loading-region-label {
+  font-family: var(--eotw-font-display);
+  color: rgba(224, 212, 184, 0.76);
+}
+
+/* --------------------------------------------------------------------------
+   Animations (Independent of Loading Progress)
+   -------------------------------------------------------------------------- */
+
+@keyframes eotw-core-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: brightness(0.96) drop-shadow(0 0 18px rgba(72, 241, 255, 0.45));
+  }
+  50% {
+    transform: scale(1.06);
+    filter: brightness(1.16) drop-shadow(0 0 34px rgba(72, 241, 255, 0.85));
+  }
+}
+
+@keyframes eotw-portal-spill {
+  0%,
+  100% {
+    opacity: 0.65;
+    transform: translate(-50%, -50%) scale(0.98);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.05);
+  }
+}
+
+@keyframes eotw-core-flare {
+  0%,
+  72%,
+  100% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  84% {
+    opacity: 0.78;
+    transform: scale(1.1);
+  }
+}
+
+@keyframes eotw-rim-breathe {
+  0%,
+  100% {
+    opacity: 0.48;
+  }
+  50% {
+    opacity: 0.98;
+  }
+}
+
+@keyframes eotw-rotate-cw {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes eotw-rotate-ccw {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes eotw-vortex-ccw {
+  from {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+}
+
+@keyframes eotw-outer-mech {
+  0% {
+    transform: rotate(0deg);
+  }
+  12% {
+    transform: rotate(45deg);
+  }
+  25% {
+    transform: rotate(90deg);
+  }
+  37% {
+    transform: rotate(135deg);
+  }
+  50% {
+    transform: rotate(180deg);
+  }
+  62% {
+    transform: rotate(225deg);
+  }
+  75% {
+    transform: rotate(270deg);
+  }
+  87% {
+    transform: rotate(315deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes eotw-chamber-fog-a {
+  0% {
+    transform: translate3d(-4%, 0, 0);
+  }
+  100% {
+    transform: translate3d(4%, -1%, 0);
+  }
+}
+
+@keyframes eotw-chamber-fog-b {
+  0% {
+    transform: translate3d(5%, 0.5%, 0);
+  }
+  100% {
+    transform: translate3d(-5%, -1%, 0);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Responsive Support (Ensure Bar & Tip Never Crop on Narrow Screens)
+   -------------------------------------------------------------------------- */
+
+@media (max-aspect-ratio: 13/10) {
+  .loading-stage-bar-slot {
+    left: 14%;
+    width: 68%;
+  }
+
+  .loading-stage-percent {
+    left: 84%;
+  }
+}
+
+@media (max-width: 760px) {
+  .loading-tip-rule {
+    display: none;
+  }
+
+  .loading-corner-footer {
+    flex-direction: column;
+    gap: 2px;
+    text-align: center;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Reduced Motion Accessibility
+   -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .portal-core-pulse,
+  .portal-core-vortex,
+  .portal-core-flare,
+  .chamber-portal-spill,
+  .chamber-floor-reflection,
+  .portal-ring-outer,
+  .portal-ring-middle,
+  .portal-ring-inner,
+  .chamber-fog-a,
+  .chamber-fog-b,
+  .explorer-rim-pulse {
+    animation: none;
+  }
+
+  .loading-screen,
+  .fire-rune-glyph {
+    transition: none;
+  }
+}

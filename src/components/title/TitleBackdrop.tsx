@@ -35,7 +35,7 @@ export default function TitleBackdrop() {
     };
   }, [cameraParallax]);
 
-  const mistOpacity = Math.max(0.08, Math.min(0.46, (fogDensity - 0.001) * 32));
+  const mistOpacity = Math.max(0.32, Math.min(0.68, 0.28 + (fogDensity - 0.001) * 38));
 
   return (
     <div className="title-backdrop" aria-hidden="true">
@@ -51,7 +51,7 @@ export default function TitleBackdrop() {
         </div>
       </div>
 
-      {/* Gentle drifting valley mist bands */}
+      {/* Gentle drifting light valley mist & foreground wisps */}
       {atmosphericEffects && (
         <div
           className="title-valley-mist-wrap"
@@ -59,6 +59,7 @@ export default function TitleBackdrop() {
         >
           <div className="title-valley-mist title-valley-mist-a" />
           <div className="title-valley-mist title-valley-mist-b" />
+          <div className="title-valley-mist title-valley-mist-c" />
         </div>
       )}
     </div>

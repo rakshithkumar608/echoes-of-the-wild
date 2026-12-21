@@ -43,6 +43,7 @@ export default function TitleModals() {
       >
         <div className="title-modal-header">
           <h2 id="title-modal-heading" className="title-modal-title">
+            {activeModal === "load" && "Load Game"}
             {activeModal === "settings" && "Settings"}
             {activeModal === "inventory" && "Expedition Inventory"}
             {activeModal === "credits" && "Credits"}
@@ -59,6 +60,25 @@ export default function TitleModals() {
         </div>
 
         <div className="title-modal-body">
+          {activeModal === "load" && (
+            <div className="modal-copy">
+              <p>
+                No saved expeditions were found yet. Start a{" "}
+                <strong>New Game</strong> or select <strong>Continue</strong>{" "}
+                to enter Verdant Reach.
+              </p>
+              <div className="title-modal-actions">
+                <button
+                  type="button"
+                  className="modal-btn modal-btn-primary"
+                  onClick={closeModal}
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          )}
+
           {activeModal === "settings" && (
             <div className="settings-list">
               <label className="setting-row">

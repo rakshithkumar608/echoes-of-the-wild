@@ -1,6 +1,6 @@
 import { Engine, Scene } from "@babylonjs/core";
 import type { ScreenMode } from "../../state/gameStore";
-import { WorldScene } from "../scenes/WorldScene";
+import { WorldScene, type WorldLoadingCallbacks } from "../scenes/WorldScene";
 import { VERDANT_REACH_CONFIG } from "../world/worldConfig";
 
 export class GameEngine {
@@ -13,7 +13,13 @@ export class GameEngine {
   private hasRenderedInitialFrame = false;
   private isDisposed = false;
 
-  constructor(canvas: HTMLCanvasElement, initialMode: ScreenMode = "title") {
+  constructor(
+    canvas: HTMLCanvasElement,
+    initialMode: ScreenMode = "title",
+    loadingCallbacks?: WorldLoadingCallbacks
+  ) {
+    loadingCallbacks?.onProgress?.(0.04, "Initializing Babylon.js WebGL engine...");
+
     // Create the Babylon.js rendering engine.
     this.engine = new Engine(canvas, true, {
       preserveDrawingBuffer: false,
@@ -26,9 +32,10 @@ export class GameEngine {
     this.worldScene = new WorldScene(
       this.scene,
       VERDANT_REACH_CONFIG,
-      initialMode
+      initialMode,
+      loadingCallbacks
     );
-    this.isPaused = initialMode === "title";
+    this.isPaused = initialMode !== "playing";
 
     // Keep the rendering canvas responsive to both window and container resizes.
     this.resizeHandler = () => {
@@ -48,7 +55,7 @@ export class GameEngine {
       this.resizeObserver = null;
     }
 
-    // Start the rendering loop; pause continuous 3D renders while title backdrop is active.
+    // Start the rendering loop; pause continuous 3D renders while Splash/Loading covers canvas.
     this.engine.runRenderLoop(() => {
       if (this.isDisposed) return;
       if (this.isPaused && this.hasRenderedInitialFrame) return;

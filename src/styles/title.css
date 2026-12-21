@@ -79,24 +79,38 @@
 
 .title-valley-mist {
   position: absolute;
-  inset: 38% -25% 12% -25%;
+  inset: 34% -25% 10% -25%;
   background: radial-gradient(
     ellipse at 50% 55%,
-    rgba(204, 232, 232, 0.36) 0%,
-    rgba(154, 206, 212, 0.16) 45%,
+    rgba(220, 246, 250, 0.44) 0%,
+    rgba(164, 224, 236, 0.22) 45%,
     transparent 75%
   );
+  mix-blend-mode: screen;
   filter: blur(22px);
 }
 
 .title-valley-mist-a {
-  animation: eotw-mist-drift-a 26s ease-in-out infinite alternate;
+  animation: eotw-mist-drift-a 24s ease-in-out infinite alternate;
 }
 
 .title-valley-mist-b {
-  inset: 48% -30% 6% -30%;
-  opacity: 0.72;
-  animation: eotw-mist-drift-b 34s ease-in-out infinite alternate;
+  inset: 48% -30% 4% -30%;
+  opacity: 0.78;
+  animation: eotw-mist-drift-b 32s ease-in-out infinite alternate;
+}
+
+.title-valley-mist-c {
+  inset: 60% -25% -6% -25%;
+  opacity: 0.68;
+  background: radial-gradient(
+    ellipse at 50% 65%,
+    rgba(194, 238, 246, 0.36) 0%,
+    rgba(116, 204, 224, 0.16) 52%,
+    transparent 78%
+  );
+  filter: blur(26px);
+  animation: eotw-mist-drift-a 28s ease-in-out 2s infinite alternate-reverse;
 }
 
 @keyframes eotw-fade-env {
@@ -215,6 +229,39 @@
   animation-iteration-count: infinite;
 }
 
+.atmospheric-fragments {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.atmospheric-fragment {
+  position: absolute;
+  opacity: 0;
+  filter: drop-shadow(0 0 8px rgba(56, 204, 255, 0.85))
+    drop-shadow(0 0 16px rgba(72, 241, 255, 0.42));
+  animation-name: eotw-fragment-drift;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+@keyframes eotw-fragment-drift {
+  0% {
+    transform: translate3d(0, 18px, 0) rotate(-6deg) scale(0.8);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.82;
+  }
+  70% {
+    opacity: 0.68;
+  }
+  100% {
+    transform: translate3d(20px, -96px, 0) rotate(12deg) scale(1.08);
+    opacity: 0;
+  }
+}
+
 @keyframes eotw-sun-shimmer {
   0% {
     opacity: 0.72;
@@ -242,12 +289,13 @@
 }
 
 /* --------------------------------------------------------------------------
-   Layer 3A: Foreground Explorer Cutout Stage (Right Side Stone Steps)
+   Layer 3A: Foreground Explorer Cutout Stage (Center-Left beside Logo & Tower)
    -------------------------------------------------------------------------- */
 
 .title-character-stage {
   position: absolute;
-  right: clamp(18px, 3.2vw, 68px);
+  left: clamp(46%, 48vw, 51%);
+  right: auto;
   bottom: -4px;
   height: min(64vh, 610px);
   aspect-ratio: 1001 / 1687;
@@ -1142,7 +1190,8 @@
   }
 
   .title-character-stage {
-    right: clamp(10px, 2vw, 32px);
+    left: 48%;
+    right: auto;
     bottom: -4px;
     height: min(58vh, 520px);
   }
@@ -1150,7 +1199,8 @@
 
 @media (max-width: 900px) {
   .title-character-stage {
-    right: -2%;
+    left: 50%;
+    right: auto;
     bottom: -4px;
     height: min(56vh, 480px);
     opacity: 0.92;
@@ -1247,8 +1297,10 @@
   .title-tower-beam-glow,
   .title-valley-mist-a,
   .title-valley-mist-b,
+  .title-valley-mist-c,
   .atmospheric-sun-glow,
   .atmospheric-spore,
+  .atmospheric-fragment,
   .game-logo-lockup-wrap,
   .game-logo-lockup-shimmer,
   .game-logo-mote,

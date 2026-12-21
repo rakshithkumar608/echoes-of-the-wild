@@ -1,6 +1,7 @@
 import {
   type AssetContainer,
   Color3,
+  type ISceneLoaderProgressEvent,
   LoadAssetContainerAsync,
   Matrix,
   Mesh,
@@ -398,10 +399,16 @@ function buildThinInstanceMatrices(
 }
 
 /**
- * Loads the Blender-authored Pine Tree GLB asynchronously for thin-instancing.
+ * Loads the Blender-authored Pine Tree GLB asynchronously for thin-instancing,
+ * forwarding real Babylon SceneLoader byte-level progress events.
  */
-export async function loadPineAssetContainer(scene: Scene): Promise<AssetContainer> {
-  return LoadAssetContainerAsync(PLANNED_ASSET_MANIFEST.treePine01.publicPath, scene);
+export async function loadPineAssetContainer(
+  scene: Scene,
+  onProgress?: (event: ISceneLoaderProgressEvent) => void
+): Promise<AssetContainer> {
+  return LoadAssetContainerAsync(PLANNED_ASSET_MANIFEST.treePine01.publicPath, scene, {
+    onProgress,
+  });
 }
 
 /**

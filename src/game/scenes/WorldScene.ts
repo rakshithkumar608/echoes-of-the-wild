@@ -1,5 +1,6 @@
 import {
   ArcRotateCamera,
+  type ISceneLoaderProgressEvent,
   Observer,
   Scene,
   Vector3,
@@ -17,6 +18,11 @@ import {
   VERDANT_REACH_CONFIG,
   type VerdantReachConfig,
 } from "../world/worldConfig";
+
+export interface WorldLoadingCallbacks {
+  readonly onProgress?: (progress: number, label: string) => void;
+  readonly onError?: (errorMessage: string) => void;
+}
 
 interface CameraPose {
   readonly alpha: number;
@@ -51,16 +57,24 @@ export class WorldScene {
   private targetParallaxY = 0;
   private smoothParallaxX = 0;
   private smoothParallaxY = 0;
+  private loadingCallbacks: WorldLoadingCallbacks | undefined;
   private isDisposed = false;
 
   constructor(
     scene: Scene,
     config: VerdantReachConfig = VERDANT_REACH_CONFIG,
-    initialMode: ScreenMode = "title"
+    initialMode: ScreenMode = "title",
+    loadingCallbacks?: WorldLoadingCallbacks
   ) {
     this.scene = scene;
     this.config = config;
     this.mode = initialMode;
+    this.loadingCallbacks = loadingCallbacks;
+
+    this.loadingCallbacks?.onProgress?.(
+      0.08,
+      "Shaping Verdant Reach terrain & sky..."
+    );
 
     this.atmosphere = createAtmosphere(this.scene, this.config.atmosphere);
     createVerdantTerrain(this.scene, this.config.terrain);
@@ -74,6 +88,11 @@ export class WorldScene {
       this.scene,
       this.config.terrain,
       this.atmosphere.shadowGenerator
+    );
+
+    this.loadingCallbacks?.onProgress?.(
+      0.16,
+      "Aligning Resonance Tower & clearing ruins..."
     );
 
     const camCfg = this.config.camera;
@@ -117,20 +136,62 @@ export class WorldScene {
 
   private async loadEnvironmentAssets(): Promise<void> {
     try {
-      const container = await loadPineAssetContainer(this.scene);
+      this.loadingCallbacks?.onProgress?.(
+        0.18,
+        "Loading Coastal Pine model (environment_tree_pine_01.glb)..."
+      );
+
+      const container = await loadPineAssetContainer(
+        this.scene,
+        (ev: ISceneLoaderProgressEvent) => {
+          if (this.isDisposed) return;
+          if (ev.lengthComputable && ev.total > 0) {
+            const fraction = Math.max(0, Math.min(1, ev.loaded / ev.total));
+            const scaled = 0.18 + fraction * 0.66;
+            this.loadingCallbacks?.onProgress?.(
+              scaled,
+              "Loading Coastal Pine model (environment_tree_pine_01.glb)..."
+            );
+          }
+        }
+      );
+
       if (this.isDisposed) {
         container.dispose();
         return;
       }
+
+      this.loadingCallbacks?.onProgress?.(
+        0.88,
+        "Instancing Verdant Reach forest canopy..."
+      );
       this.vegetation.applyPineGlb(container, this.atmosphere.shadowGenerator);
+
+      this.loadingCallbacks?.onProgress?.(
+        0.94,
+        "Compiling WebGL shaders & static shadows..."
+      );
+      await this.scene.whenReadyAsync();
+
+      if (!this.isDisposed) {
+        this.loadingCallbacks?.onProgress?.(1, "Verdant Reach ready");
+      }
     } catch (error) {
       if (this.isDisposed) return;
-      console.warn(
-        "Failed to load environment_tree_pine_01.glb; falling back to procedural pine prototype.",
-        error
+      const reason =
+        error instanceof Error ? error.message : "Unknown asset loading error";
+      this.loadingCallbacks?.onError?.(
+        `Failed to load asset environment_tree_pine_01.glb: ${reason}`
       );
-      this.vegetation.applyPineFallback(this.atmosphere.shadowGenerator);
     }
+  }
+
+  retryLoadEnvironmentAssets(callbacks?: WorldLoadingCallbacks): void {
+    if (this.isDisposed) return;
+    if (callbacks) {
+      this.loadingCallbacks = callbacks;
+    }
+    void this.loadEnvironmentAssets();
   }
 
   getCamera(): ArcRotateCamera {
@@ -179,7 +240,7 @@ export class WorldScene {
 
   private applyModeLimits(mode: ScreenMode): void {
     const camCfg = this.config.camera;
-    if (mode === "title") {
+    if (mode !== "playing") {
       this.camera.detachControl();
       this.camera.upperBetaLimit = Math.PI * 0.54;
       this.camera.lowerBetaLimit = 0.2;

@@ -7,13 +7,23 @@ export default function GameViewport() {
   const engineRef = useRef<GameEngine | null>(null);
   const screenMode = useGameStore((s) => s.screenMode);
   const settings = useGameStore((s) => s.settings);
+  const attemptId = useGameStore((s) => s.loading.attemptId);
+  const lastAttemptRef = useRef(attemptId);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
     const initialState = useGameStore.getState();
-    const game = new GameEngine(canvas, initialState.screenMode);
+    lastAttemptRef.current = initialState.loading.attemptId;
+    const game = new GameEngine(canvas, initialState.screenMode, {
+      onProgress: (progress, label) => {
+        useGameStore.getState().setLoadingProgress(progress, label);
+      },
+      onError: (errorMessage) => {
+        useGameStore.getState().setLoadingError(errorMessage);
+      },
+    });
     game.getWorldScene().applySettings(initialState.settings);
     engineRef.current = game;
 
@@ -23,12 +33,31 @@ export default function GameViewport() {
     };
   }, []);
 
+  // Re-trigger asset loading only on subsequent explicit retries
+  useEffect(() => {
+    if (attemptId <= lastAttemptRef.current) return;
+    lastAttemptRef.current = attemptId;
+
+    const world = engineRef.current?.getWorldScene();
+    const state = useGameStore.getState();
+    if (!world || state.loading.error !== null) return;
+
+    world.retryLoadEnvironmentAssets({
+      onProgress: (progress, label) => {
+        useGameStore.getState().setLoadingProgress(progress, label);
+      },
+      onError: (errorMessage) => {
+        useGameStore.getState().setLoadingError(errorMessage);
+      },
+    });
+  }, [attemptId]);
+
   useEffect(() => {
     const engine = engineRef.current;
     const world = engine?.getWorldScene();
     if (!engine || !world) return;
 
-    engine.setPaused(screenMode === "title");
+    engine.setPaused(screenMode !== "playing");
 
     const prefersReducedMotion =
       typeof window !== "undefined" &&
