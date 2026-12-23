@@ -233,9 +233,9 @@
 
 .menu-explorer-stage {
   position: absolute;
-  left: 27.6%;
-  bottom: 5.8%;
-  height: clamp(50vh, 57vh, 63vh);
+  left: 34.2%;
+  bottom: 3.6%;
+  height: clamp(58vh, 66vh, 72vh);
   aspect-ratio: 593 / 1037;
   z-index: 7;
   pointer-events: none;
@@ -854,10 +854,11 @@
    Responsive & Reduced Motion
    -------------------------------------------------------------------------- */
 
-@media (max-width: 1100px) {
+@media (max-width: 1280px) {
   .menu-explorer-stage {
-    left: 34%;
-    height: 58vh;
+    left: 37%;
+    bottom: 3.4%;
+    height: 62vh;
   }
 }
 
